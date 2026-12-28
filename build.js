@@ -107,7 +107,7 @@ const fmtTime = (n) => {
   const h = Math.floor(n / 60), m = n % 60;
   return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ');
 };
-const fmtDate = (d) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d));
+const fmtDate = (d) => new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d));
 const category = (p) => p.category || (p.kind === 'article' ? 'Articles' : 'Recipes');
 
 const gaBlock = !gaId ? '' : `
@@ -129,8 +129,13 @@ const gaBlock = !gaId ? '' : `
     window.gtag = function () { dataLayer.push(arguments); };
     gtag('js', new Date()); gtag('config', ID);
   }
+  // Visitors in Europe are asked first. Elsewhere Analytics starts directly,
+  // unless the visitor declined or their browser sends a "do not share" signal.
+  var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  var ask = !tz || /^(Europe|Atlantic)\\/|^Asia\\/(Nicosia|Famagusta)$|^Africa\\/Ceuta$/.test(tz);
   var choice = get();
-  if (choice === 'yes') start(); else if (choice !== 'no') box.hidden = false;
+  if (choice === 'yes') start();
+  else if (choice !== 'no' && !navigator.globalPrivacyControl) { if (ask) box.hidden = false; else start(); }
   box.addEventListener('click', function (e) {
     var v = e.target.getAttribute('data-consent'); if (!v) return;
     var wasOn = !!window.gtag;

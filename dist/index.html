@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cristina Recipes</title>
+<meta name="description" content="Easy American recipes with US measurements, plus practical cooking tips.">
+<meta property="og:title" content="Cristina Recipes">
+<meta property="og:description" content="Easy American recipes with US measurements, plus practical cooking tips.">
+
+
+<link rel="preload" href="assets/lalezar-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html">Cristina Recipes</a>
+<nav><a href="about.html">About</a></nav></header>
+<main>
+<h1 class="tagline">Simple American recipes, step by step</h1>
+<a class="lead" href="beef-chili.html">
+<span class="lead-text"><span>Newest</span><strong>Weeknight beef chili</strong><span>Ground beef, beans and tomatoes in one pot, ready in under an hour.</span></span>
+<span class="lead-time"><b>55</b> minutes</span></a>
+<div class="tools"><input type="search" id="q" placeholder="Search a recipe or ingredient" aria-label="Search">
+<div class="cats"><button type="button" data-c="" aria-pressed="true">All</button><button type="button" data-c="Dinner" aria-pressed="false">Dinner</button><button type="button" data-c="Dessert" aria-pressed="false">Dessert</button><button type="button" data-c="Breakfast" aria-pressed="false">Breakfast</button><button type="button" data-c="Tips" aria-pressed="false">Tips</button></div></div>
+<ul class="list" id="list"><li data-cat="Dinner" data-text="Weeknight beef chili Ground beef, beans and tomatoes in one pot, ready in under an hour. Dinner 1 tbsp vegetable oil 1 large onion, diced 1 bell pepper, diced 3 garlic cloves, minced 1 1/2 lb ground beef 2 tbsp chili powder 2 tsp ground cumin 1 tsp dried oregano 1 tsp salt 1 can (28 oz) crushed tomatoes 2 cans (15 oz each) kidney beans, drained and rinsed 1 cup beef broth Shredded cheddar and sour cream, for serving">
+<a href="beef-chili.html">
+<span class="row-text"><strong>Weeknight beef chili</strong><span>Ground beef, beans and tomatoes in one pot, ready in under an hour.</span></span>
+<span class="row-meta"><span>Dinner</span><b>55 min</b></span></a></li>
+<li data-cat="Dessert" data-text="Chocolate chip cookies Crisp edges, soft centers and plenty of chocolate. Dessert 2 1/4 cups all-purpose flour 1 tsp baking soda 1/2 tsp salt 1 cup (2 sticks) unsalted butter, softened 3/4 cup packed brown sugar 3/4 cup granulated sugar 2 large eggs 2 tsp vanilla extract 2 cups semisweet chocolate chips">
+<a href="chocolate-chip-cookies.html">
+<span class="row-text"><strong>Chocolate chip cookies</strong><span>Crisp edges, soft centers and plenty of chocolate.</span></span>
+<span class="row-meta"><span>Dessert</span><b>37 min</b></span></a></li>
+<li data-cat="Breakfast" data-text="Fluffy buttermilk pancakes A tall, tender stack for a slow Saturday morning. Breakfast 2 cups all-purpose flour 2 tbsp sugar 2 tsp baking powder 1/2 tsp baking soda 1/2 tsp salt 2 cups buttermilk 2 large eggs 4 tbsp butter, melted, plus extra for the pan Maple syrup, for serving">
+<a href="buttermilk-pancakes.html">
+<span class="row-text"><strong>Fluffy buttermilk pancakes</strong><span>A tall, tender stack for a slow Saturday morning.</span></span>
+<span class="row-meta"><span>Breakfast</span><b>30 min</b></span></a></li>
+<li data-cat="Tips" data-text="How to measure flour the right way Too much flour is a common reason for dry cookies. Here is the fix. Tips">
+<a href="measure-flour.html">
+<span class="row-text"><strong>How to measure flour the right way</strong><span>Too much flour is a common reason for dry cookies. Here is the fix.</span></span>
+<span class="row-meta"><span>Tips</span></span></a></li></ul>
+<p id="none" hidden>Nothing found. Try another word.</p>
+<script>
+(function () {
+  var q = document.getElementById('q'), items = [].slice.call(document.querySelectorAll('#list > li'));
+  var btns = [].slice.call(document.querySelectorAll('[data-c]')), cat = '';
+  function norm(s) { return s.toLowerCase().replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
+  function run() {
+    var n = norm(q.value.trim()), shown = 0;
+    items.forEach(function (li) {
+      var ok = (!cat || li.dataset.cat === cat) && norm(li.dataset.text).indexOf(n) > -1;
+      li.hidden = !ok; if (ok) shown++;
+    });
+    document.getElementById('none').hidden = shown > 0;
+  }
+  q.addEventListener('input', run);
+  btns.forEach(function (b) { b.addEventListener('click', function () {
+    cat = b.dataset.c;
+    btns.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    run();
+  }); });
+})();
+</script>
+</main>
+<footer><span>© 2026 Cristina Recipes</span>
+<span><a href="privacy.html">Privacy</a></span></footer>
+
+</body>
+</html>

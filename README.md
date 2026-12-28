@@ -15,9 +15,9 @@
 
        "googleAnalyticsId": "G-XXXXXXXXXX",
 
-4. Commit. ملي يتجدد السيت، دخل ليه و ورك **Accept**، و شوف Realtime فـ Google Analytics.
+4. Commit. ملي يتجدد السيت، دخل ليه (و ورك **Accept** إلا سولك)، و شوف Realtime فـ Google Analytics.
 
-غير الزوار اللي وركو Accept هوما اللي كيتحسبو.
+الزوار من أمريكا كيتحسبو نيشان. اللي من أوروبا كيتحسبو غير إلا وركو Accept.
 
 ## 3. زيد وصفة ولا مقال
 

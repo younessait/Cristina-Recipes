@@ -1,9 +1,9 @@
 {
   "name": "Cristina Recipes",
-  "tagline": "Simple recipes, step by step",
-  "description": "Easy Moroccan recipes and practical cooking articles.",
+  "tagline": "Simple American recipes, step by step",
+  "description": "Easy American recipes with US measurements, plus practical cooking tips.",
   "googleAnalyticsId": "",
   "url": "",
-  "lang": "en",
+  "lang": "en-US",
   "dir": "ltr"
 }
