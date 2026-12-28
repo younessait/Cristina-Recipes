@@ -6,7 +6,7 @@ date: 2026-12-27
 prep: 15
 cook: 22
 servings: 24
-image:
+image: chocolate-chip-cookies.jpg
 ---
 
 Take them out while the centers still look a little underdone. They set as they cool.
