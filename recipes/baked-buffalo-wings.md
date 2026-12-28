@@ -6,7 +6,7 @@ date: 2026-12-28
 prep: 15
 cook: 50
 servings: 6
-image:
+image: baked-buffalo-wings.jpg
 ---
 
 Baking powder is the trick here. It dries out the skin so it turns crisp in the oven. Make sure you use baking powder, not baking soda.
@@ -21,6 +21,7 @@ Baking powder is the trick here. It dries out the skin so it turns crisp in the 
 - 1/2 cup cayenne hot sauce
 - 1/3 cup unsalted butter
 - 1 tbsp honey
+- Chopped chives, for garnish (optional)
 - Celery sticks and blue cheese or ranch dressing, for serving
 
 ## Method
