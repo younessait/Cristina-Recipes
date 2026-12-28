@@ -4,6 +4,10 @@ description: Cristina Recipes shares simple American recipes with clear steps an
 menu: yes
 ---
 
+![Cristina, a smiling woman in a gray apron, at a kitchen counter with fresh vegetables](images/cristina.jpg)
+
+*Meet Cristina, the character who represents our site. This image is AI-generated.*
+
 Welcome to Cristina Recipes, a home for the American food people come back to: a pot of chili on a weeknight, warm cookies on the counter, a tall stack of pancakes on Saturday morning.
 
 ## What you will find here

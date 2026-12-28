@@ -161,12 +161,13 @@ function layout({ title, description, file, body, head = '', image }) {
 ${abs ? `<link rel="canonical" href="${esc(abs)}">\n<meta property="og:url" content="${esc(abs)}">` : ''}
 ${image ? `<meta property="og:image" content="${esc(image)}">` : ''}
 <link rel="preload" href="assets/lalezar-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="stylesheet" href="assets/style.css">
 ${head}
 </head>
 <body>
-<header class="top"><a class="brand" href="index.html">${esc(cfg.name)}</a>
+<header class="top"><a class="brand" href="index.html"><img src="assets/logo.png" alt="${esc(cfg.name)}" width="300" height="300"></a>
 <nav>${pages.filter((p) => p.menu === 'yes').map((p) => `<a href="${p.slug}.html">${esc(p.title)}</a>`).join('')}</nav></header>
 <main>
 ${body}

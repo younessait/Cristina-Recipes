@@ -15,8 +15,11 @@ h1, h2, h3, .brand, .lead strong, .list strong, .lead-time b { font-family: Lale
 img { max-width: 100%; height: auto; }
 button, input { font: inherit; color: inherit; }
 
-.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1.5rem; padding-block: 1.25rem; }
-.brand { font-size: 1.75rem; color: var(--mint); text-decoration: none; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: .5rem 1.5rem; padding-block: 1.25rem; }
+.brand { display: block; }
+.brand img { display: block; width: auto; height: 6.5rem; }
+@media (max-width: 36rem) { .brand img { height: 5rem; } }
+@media (prefers-color-scheme: dark) { .brand img { background: #fff; padding: .5rem; border-radius: .75rem; } }
 nav { display: flex; gap: 1.25rem; }
 nav a { color: var(--ink); }
 
