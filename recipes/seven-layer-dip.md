@@ -5,7 +5,7 @@ category: Game Day
 date: 2026-12-28
 prep: 20
 servings: 10
-image:
+image: seven-layer-dip.jpg
 ---
 
 Use a clear glass dish so everyone can see the layers.
