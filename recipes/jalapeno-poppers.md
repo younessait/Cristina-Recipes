@@ -6,7 +6,7 @@ date: 2026-12-28
 prep: 20
 cook: 25
 servings: 6
-image:
+image: jalapeno-poppers.jpg
 ---
 
 Most of the heat is in the white ribs. Scrape them all out for mild poppers, or leave a little for a kick.
