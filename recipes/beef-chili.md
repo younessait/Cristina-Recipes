@@ -6,7 +6,7 @@ date: 2026-12-28
 prep: 10
 cook: 45
 servings: 6
-image:
+image: beef-chili.jpg
 ---
 
 One pot, pantry ingredients, and leftovers that taste even better the next day.
