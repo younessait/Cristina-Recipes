@@ -6,7 +6,7 @@ date: 2026-12-26
 prep: 10
 cook: 20
 servings: 4
-image:
+image: buttermilk-pancakes.jpg
 ---
 
 Lumpy batter is good batter. Stirring until smooth makes pancakes tough.
