@@ -26,6 +26,16 @@ function inline(s) {
     .replace(/\*(.+?)\*/g, '<em>$1</em>');
 }
 
+// Wraps the leading amount of an ingredient so the 1x/2x/3x buttons can change it.
+function scalable(text) {
+  const m = text.match(/^(\d+ \d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?= )(.*)$/);
+  if (!m) return inline(text);
+  const n = m[1].split(' ').reduce((t, x) => { const [a, b] = x.split('/'); return t + Number(a) / Number(b || 1); }, 0);
+  let rest = inline(m[2]).replace(/\((\d+) sticks?\)/, (_, k) => `(<span data-q="${k}">${k}</span> sticks)`);
+  if (n <= 1) rest = rest.replace(/\b(cup|can|bell pepper|onion|celery stick|bunch)\b/, (w) => `${w}<span data-plural="${w === 'bunch' ? 'es' : 's'}" data-n="${n}"></span>`);
+  return `<span data-q="${n}">${m[1]}</span>${rest}`;
+}
+
 const INGREDIENTS = /^(المقادير|المكونات|ingr[ée]dients?)/i;
 const STEPS = /^(الطريقة|طريقة التحضير|التحضير|pr[ée]paration|[ée]tapes|steps|method|instructions)/i;
 
@@ -38,7 +48,7 @@ function parseBody(text) {
     if (!list) return;
     const check = list.tag === 'ul' && INGREDIENTS.test(section);
     const items = list.items.map((i) => check
-      ? `<li><label><input type="checkbox"><span>${inline(i)}</span></label></li>`
+      ? `<li><label><input type="checkbox"><span>${scalable(i)}</span></label></li>`
       : `<li>${inline(i)}</li>`).join('');
     html.push(`<${list.tag}${check ? ' class="ingredients"' : list.tag === 'ol' ? ' class="steps"' : ''}>${items}</${list.tag}>`);
     if (INGREDIENTS.test(section)) ingredients.push(...list.items.map(plain));
@@ -102,6 +112,7 @@ const pages = load('pages', 'page');
 const posts = [...recipes, ...articles].sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 
 const imgSrc = (p) => (/^https?:/.test(p.image) ? p.image : 'images/' + encodeURIComponent(p.image));
+const thumb = (p) => (!/^https?:/.test(p.image) && fs.existsSync(path.join(ROOT, 'images/thumbs', p.image)) ? 'images/thumbs/' + encodeURIComponent(p.image) : imgSrc(p));
 const minutes = (p) => Number(p.prep || 0) + Number(p.cook || 0);
 const fmtTime = (n) => {
   const h = Math.floor(n / 60), m = n % 60;
@@ -161,7 +172,7 @@ ${cfg.googleSiteVerification ? `<meta name="google-site-verification" content="$
 <meta property="og:description" content="${esc(description || cfg.description)}">
 ${abs ? `<link rel="canonical" href="${esc(abs)}">\n<meta property="og:url" content="${esc(abs)}">` : ''}
 ${image ? `<meta property="og:image" content="${esc(image)}">` : ''}
-<link rel="preload" href="assets/lalezar-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="stylesheet" href="assets/style.css">
@@ -169,7 +180,7 @@ ${head}
 </head>
 <body>
 <header class="top"><a class="brand" href="index.html"><img src="assets/logo.png" alt="${esc(cfg.name)}" width="300" height="300"></a>
-<nav>${pages.filter((p) => p.menu === 'yes').map((p) => `<a href="${p.slug}.html">${esc(p.title)}</a>`).join('')}</nav></header>
+<nav><a href="index.html#recipes">Recipes</a>${pages.filter((p) => p.menu === 'yes').map((p) => `<a href="${p.slug}.html">${esc(p.title)}</a>`).join('')}</nav></header>
 <main>
 ${body}
 </main>
@@ -180,45 +191,82 @@ ${gaBlock}
 </html>`;
 }
 
-function row(p) {
+function card(p) {
   const t = minutes(p);
   return `<li data-cat="${esc(category(p))}" data-text="${esc([p.title, p.description, category(p), ...p.ingredients].join(' '))}">
-<a href="${p.slug}.html">${p.image ? `<img src="${esc(imgSrc(p))}" alt="" loading="lazy">` : ''}
-<span class="row-text"><strong>${esc(p.title)}</strong><span>${esc(p.description || '')}</span></span>
-<span class="row-meta"><span>${esc(category(p))}</span>${t ? `<b>${fmtTime(t)}</b>` : ''}</span></a></li>`;
+<a class="card" href="${p.slug}.html">${p.image ? `<img src="${esc(thumb(p))}" alt="" width="600" height="450" loading="lazy">` : '<span class="card-blank"><img src="assets/sprig.png" alt="" loading="lazy"></span>'}
+<span class="card-meta"><span>${esc(category(p))}</span>${t ? `<span>${fmtTime(t)}</span>` : ''}</span>
+<strong>${esc(p.title)}</strong><span class="card-text">${esc(p.description || '')}</span></a></li>`;
 }
 
 function indexPage() {
   const cats = [...new Set(posts.map(category))];
   const f = posts[0];
   const lead = f ? `<a class="lead" href="${f.slug}.html">
-<span class="lead-text"><span>Newest</span><strong>${esc(f.title)}</strong><span>${esc(f.description || '')}</span></span>
-${f.image ? `<img src="${esc(imgSrc(f))}" alt="">` : minutes(f) ? `<span class="lead-time"><b>${minutes(f)}</b> minutes</span>` : ''}</a>` : '';
+<span class="lead-text"><span>Newest recipe</span><strong>${esc(f.title)}</strong><span>${esc(f.description || '')}</span><span class="button">See the recipe</span></span>
+${f.image ? `<img src="${esc(imgSrc(f))}" alt="" width="1200" height="900">` : ''}</a>` : '';
+  const tiles = cats.map((c) => {
+    const inCat = posts.filter((p) => category(p) === c);
+    const pic = [...inCat].reverse().find((p) => p.image);
+    return `<button type="button" class="tile" data-c="${esc(c)}" aria-pressed="false">${pic ? `<img src="${esc(thumb(pic))}" alt="" width="600" height="450">` : '<span class="tile-blank"><img src="assets/sprig.png" alt=""></span>'}<span>${esc(c)}</span></button>`;
+  }).join('');
+  const picks = recipes.map((p) => ({ t: p.title, d: p.description || '', u: `${p.slug}.html`, i: p.image ? thumb(p) : '', m: fmtTime(minutes(p)), n: minutes(p) }));
+  const tip = articles.slice().sort((a, b) => b.date.localeCompare(a.date))[0];
   return `<h1 class="tagline">${esc(cfg.tagline)}</h1>
 ${lead}
-<div class="tools"><input type="search" id="q" placeholder="Search a recipe or ingredient" aria-label="Search">
-<div class="cats"><button type="button" data-c="" aria-pressed="true">All</button>${cats.map((c) => `<button type="button" data-c="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div></div>
-<ul class="list" id="list">${posts.map(row).join('\n')}</ul>
+<section class="picker" aria-labelledby="picker-h">
+<div class="picker-ask"><h2 id="picker-h">Can't decide what to cook?</h2>
+<p>Tell us how long you have and we'll pick something.</p>
+<div class="chips" role="group" aria-label="Time available"><button type="button" data-max="30" aria-pressed="false">30 min</button><button type="button" data-max="60" aria-pressed="true">1 hour</button><button type="button" data-max="9999" aria-pressed="false">All day</button></div>
+<button type="button" class="button" id="pick">Pick a recipe</button></div>
+<a class="picker-result" id="picked" href="#recipes" aria-live="polite"></a>
+</section>
+<section id="recipes" aria-labelledby="recipes-h">
+<div class="section-head"><h2 id="recipes-h">All recipes</h2>
+<input type="search" id="q" placeholder="Search a recipe or ingredient" aria-label="Search"></div>
+<div class="tiles">${tiles}</div>
+<ul class="grid" id="list">${posts.map(card).join('\n')}</ul>
 <p id="none" hidden>Nothing found. Try another word.</p>
+</section>
+${tip ? `<aside class="tip"><img src="assets/sprig.png" alt=""><div><h2>${esc(tip.title)}</h2><p>${esc(tip.description || '')}</p><a href="${tip.slug}.html">Read the tip</a></div></aside>` : ''}
 <script>
 (function () {
   var q = document.getElementById('q'), items = [].slice.call(document.querySelectorAll('#list > li'));
-  var btns = [].slice.call(document.querySelectorAll('[data-c]')), cat = '';
-  function norm(s) { return s.toLowerCase().replace(/[\\u064B-\\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
+  var tiles = [].slice.call(document.querySelectorAll('[data-c]')), cat = '', head = document.getElementById('recipes-h');
   function run() {
-    var n = norm(q.value.trim()), shown = 0;
+    var n = q.value.trim().toLowerCase(), shown = 0;
     items.forEach(function (li) {
-      var ok = (!cat || li.dataset.cat === cat) && norm(li.dataset.text).indexOf(n) > -1;
+      var ok = (!cat || li.dataset.cat === cat) && li.dataset.text.toLowerCase().indexOf(n) > -1;
       li.hidden = !ok; if (ok) shown++;
     });
+    head.textContent = cat || 'All recipes';
     document.getElementById('none').hidden = shown > 0;
   }
   q.addEventListener('input', run);
-  btns.forEach(function (b) { b.addEventListener('click', function () {
-    cat = b.dataset.c;
-    btns.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+  tiles.forEach(function (b) { b.addEventListener('click', function () {
+    cat = cat === b.dataset.c ? '' : b.dataset.c;
+    tiles.forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.c === cat)); });
     run();
   }); });
+
+  var all = ${JSON.stringify(picks).replace(/</g, '\\u003c')}, max = 60, last = null, out = document.getElementById('picked');
+  var chips = [].slice.call(document.querySelectorAll('[data-max]'));
+  function pick() {
+    var pool = all.filter(function (r) { return r.n <= max; });
+    if (pool.length > 1) pool = pool.filter(function (r) { return r !== last; });
+    var r = last = pool[Math.floor(Math.random() * pool.length)];
+    out.textContent = '';
+    if (!r) { out.textContent = 'Nothing that quick yet. Try a longer time.'; out.removeAttribute('href'); return; }
+    out.href = r.u;
+    if (r.i) { var im = document.createElement('img'); im.src = r.i; im.alt = ''; im.width = 600; im.height = 450; out.appendChild(im); }
+    var box = document.createElement('span'), st = document.createElement('strong'), tm = document.createElement('span');
+    st.textContent = r.t; tm.textContent = 'Ready in ' + r.m; box.appendChild(st); box.appendChild(tm); out.appendChild(box);
+  }
+  chips.forEach(function (b) { b.addEventListener('click', function () {
+    max = Number(b.dataset.max); chips.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); pick();
+  }); });
+  document.getElementById('pick').addEventListener('click', pick);
+  pick();
 })();
 </script>`;
 }
@@ -227,18 +275,62 @@ function postPage(p) {
   const facts = [
     p.prep && ['Prep', fmtTime(Number(p.prep))],
     p.cook && ['Cook', fmtTime(Number(p.cook))],
-    p.servings && ['Serves', p.servings],
+    minutes(p) && ['Total', fmtTime(minutes(p))],
+    p.servings && ['Serves', `<span data-q="${p.servings}">${p.servings}</span>`],
   ].filter(Boolean);
   const more = posts.filter((x) => x !== p).sort((a, b) => (category(b) === category(p)) - (category(a) === category(p))).slice(0, 3);
-  return `<article>
-<header class="post-head"><p>${esc(category(p))}, ${fmtDate(p.date)}</p>
+  const isRecipe = p.kind === 'recipe' && p.ingredients.length;
+  const pin = siteUrl && p.image && !/^https?:/.test(p.image)
+    ? `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(`${siteUrl}/${p.slug}`)}&media=${encodeURIComponent(`${siteUrl}/${imgSrc(p)}`)}&description=${encodeURIComponent(p.title)}` : '';
+  // On recipes the ingredients list becomes a side panel with the scaling buttons.
+  let html = p.html, panel = '';
+  if (isRecipe) {
+    html = html.replace(/<h2>[^<]*<\/h2>\n(<ul class="ingredients">[\s\S]*?<\/ul>)\n?/, (_, ul) => { panel = ul; return ''; });
+    panel = `<section class="panel" aria-labelledby="ing"><h2 id="ing">Ingredients</h2>
+<div class="chips" role="group" aria-label="Recipe size">${[1, 2, 3].map((n) => `<button type="button" data-x="${n}" aria-pressed="${n === 1}">${n}x</button>`).join('')}</div>
+${panel}<p class="panel-note" id="scale-note" hidden>The steps are written for 1x. Bigger batches may need more pans or time.</p></section>`;
+  }
+  return `<article class="${isRecipe ? 'recipe' : 'text'}">
+<header class="post-head"><div><p>${esc(category(p))}</p>
 <h1>${esc(p.title)}</h1>
 ${p.description ? `<p class="intro">${esc(p.description)}</p>` : ''}
-${facts.length ? `<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}</header>
-${p.image ? `<img class="hero" src="${esc(imgSrc(p))}" alt="${esc(p.title)}">` : ''}
-<div class="body">${p.html}</div>
+${facts.length ? `<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
+${isRecipe ? `<div class="actions">${pin ? `<a class="button" href="${esc(pin)}" target="_blank" rel="noopener">Save to Pinterest</a>` : ''}<button type="button" class="button plain" id="print">Print</button><button type="button" class="button plain" id="awake" aria-pressed="false" hidden>Keep screen on</button></div>` : ''}</div>
+${p.image ? `<img class="hero" src="${esc(imgSrc(p))}" alt="${esc(p.title)}" width="1200" height="900">` : ''}</header>
+<div class="columns">${panel}<div class="body">${html}</div></div>
 </article>
-${more.length ? `<section class="more"><h2>More to cook and read</h2><ul class="list">${more.map(row).join('')}</ul></section>` : ''}`;
+${more.length ? `<section class="more"><h2>More to cook and read</h2><ul class="grid">${more.map(card).join('')}</ul></section>` : ''}
+${isRecipe ? `<script>
+(function () {
+  var F = [[0, ''], [1 / 8, '1/8'], [1 / 4, '1/4'], [1 / 3, '1/3'], [3 / 8, '3/8'], [1 / 2, '1/2'], [5 / 8, '5/8'], [2 / 3, '2/3'], [3 / 4, '3/4'], [7 / 8, '7/8'], [1, '']];
+  function show(n) {
+    var w = Math.floor(n + 1e-6), d = n - w, best = F[0];
+    F.forEach(function (f) { if (Math.abs(f[0] - d) < Math.abs(best[0] - d)) best = f; });
+    if (best[0] === 1) w++;
+    return [w || '', best[1]].filter(String).join(' ');
+  }
+  var btns = [].slice.call(document.querySelectorAll('[data-x]'));
+  btns.forEach(function (b) { b.addEventListener('click', function () {
+    var x = Number(b.dataset.x);
+    btns.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+    [].forEach.call(document.querySelectorAll('[data-q]'), function (e) { e.textContent = show(Number(e.dataset.q) * x); });
+    [].forEach.call(document.querySelectorAll('[data-plural]'), function (e) { e.textContent = Number(e.dataset.n) * x > 1 ? e.dataset.plural : ''; });
+    document.getElementById('scale-note').hidden = x === 1;
+  }); });
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  var awake = document.getElementById('awake'), lock = null;
+  if ('wakeLock' in navigator) {
+    awake.hidden = false;
+    awake.addEventListener('click', function () {
+      if (lock) { lock.release(); return; }
+      navigator.wakeLock.request('screen').then(function (l) {
+        lock = l; awake.setAttribute('aria-pressed', 'true'); awake.textContent = 'Screen stays on';
+        l.addEventListener('release', function () { lock = null; awake.setAttribute('aria-pressed', 'false'); awake.textContent = 'Keep screen on'; });
+      }).catch(function () {});
+    });
+  }
+})();
+</script>` : ''}`;
 }
 
 function structured(p) {
@@ -264,7 +356,7 @@ for (const p of posts) {
   const s = structured(p);
   write(`${p.slug}.html`, layout({ title: p.title, description: p.description, file: `${p.slug}.html`, body: postPage(p), head: jsonLd(s), image: s.image && s.image[0] }));
 }
-for (const p of pages) write(`${p.slug}.html`, layout({ title: p.title, description: p.description, file: `${p.slug}.html`, body: `<article><header class="post-head"><h1>${esc(p.title)}</h1></header><div class="body">${p.html}</div></article>` }));
+for (const p of pages) write(`${p.slug}.html`, layout({ title: p.title, description: p.description, file: `${p.slug}.html`, body: `<article class="text"><header class="post-head"><h1>${esc(p.title)}</h1></header><div class="body">${p.html}</div></article>` }));
 write('404.html', layout({ title: 'Page not found', file: '404.html', head: '<meta name="robots" content="noindex">', body: '<h1 class="tagline">This page does not exist</h1><p><a href="index.html">Back to the recipes</a></p>' }).replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">'));
 write('robots.txt', `User-agent: *\nAllow: /\n${siteUrl ? `Sitemap: ${siteUrl}/sitemap.xml\n` : ''}`);
 if (siteUrl) write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', ...posts.map((p) => p.slug), ...pages.map((p) => p.slug)].map((u) => `<url><loc>${esc(siteUrl)}/${u}</loc></url>`).join('\n')}\n</urlset>\n`);
