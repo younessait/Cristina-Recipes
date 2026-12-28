@@ -6,7 +6,7 @@ date: 2026-12-28
 prep: 20
 cook: 480
 servings: 12
-image:
+image: pulled-pork-sliders.jpg
 ---
 
 Start it in the morning and it will be ready by kickoff.
