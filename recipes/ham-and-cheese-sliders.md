@@ -7,7 +7,7 @@ prep: 10
 cook: 20
 servings: 12
 makes: sliders
-image:
+image: ham-and-cheese-sliders.jpg
 ---
 
 Keep the rolls attached and slice the whole slab at once. You build all 12 sliders in one go.
