@@ -6,7 +6,7 @@ date: 2026-12-28
 prep: 15
 cook: 25
 servings: 8
-image:
+image: spinach-artichoke-dip.jpg
 ---
 
 Squeeze the spinach harder than you think you need to. Extra water is what makes this dip runny.
@@ -22,6 +22,7 @@ Squeeze the spinach harder than you think you need to. Extra water is what makes
 - 1 cup shredded mozzarella, divided
 - 1/2 cup grated Parmesan
 - 1/4 tsp black pepper
+- Pinch of red pepper flakes, for topping (optional)
 - Tortilla chips or toasted bread, for serving
 
 ## Method
