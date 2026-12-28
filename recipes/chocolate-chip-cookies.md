@@ -6,6 +6,7 @@ date: 2026-12-27
 prep: 15
 cook: 22
 servings: 24
+makes: cookies
 image: chocolate-chip-cookies.jpg
 ---
 

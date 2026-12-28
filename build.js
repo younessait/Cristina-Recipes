@@ -36,7 +36,7 @@ function scalable(text) {
   const m = text.match(/^(\d+ \d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?= )(.*)$/);
   if (!m) return inline(text);
   const n = m[1].split(' ').reduce((t, x) => { const [a, b] = x.split('/'); return t + Number(a) / Number(b || 1); }, 0);
-  let rest = inline(m[2]).replace(/\((\d+) sticks?\)/, (_, k) => `(<span data-q="${k}">${k}</span> sticks)`);
+  let rest = inline(m[2]).replace(/\((\d+) sticks?\)/, (_, k) => `(<span data-q="${k}">${k}</span> stick<span data-plural="s" data-n="${k}">${k > 1 ? 's' : ''}</span>)`);
   if (n <= 1) rest = rest.replace(/\b(cup|can|bell pepper|onion(?! powder)|celery stick|bunch)\b/, (w) => `${w}<span data-plural="${w === 'bunch' ? 'es' : 's'}" data-n="${n}"></span>`);
   return `<span data-q="${n}">${m[1]}</span>${rest}`;
 }
@@ -302,7 +302,7 @@ function postPage(p) {
     p.prep && ['Prep', fmtTime(Number(p.prep))],
     p.cook && ['Cook', fmtTime(Number(p.cook))],
     minutes(p) && ['Total', fmtTime(minutes(p))],
-    p.servings && ['Serves', `<span data-q="${p.servings}">${p.servings}</span>`],
+    p.servings && [p.makes ? 'Makes' : 'Serves', `<span data-q="${p.servings}">${p.servings}</span>${p.makes ? ' ' + esc(p.makes) : ''}`],
   ].filter(Boolean);
   const more = posts.filter((x) => x !== p).sort((a, b) => (category(b) === category(p)) - (category(a) === category(p))).slice(0, 3);
   const isRecipe = p.kind === 'recipe' && p.ingredients.length;
@@ -366,7 +366,7 @@ function structured(p) {
   return {
     ...base, '@type': 'Recipe', name: p.title, recipeCategory: category(p),
     ...(p.prep ? { prepTime: `PT${p.prep}M` } : {}), ...(p.cook ? { cookTime: `PT${p.cook}M` } : {}),
-    ...(minutes(p) ? { totalTime: `PT${minutes(p)}M` } : {}), ...(p.servings ? { recipeYield: p.servings } : {}),
+    ...(minutes(p) ? { totalTime: `PT${minutes(p)}M` } : {}), ...(p.servings ? { recipeYield: p.makes ? `${p.servings} ${p.makes}` : p.servings } : {}),
     recipeIngredient: p.ingredients, recipeInstructions: p.steps.map((text) => ({ '@type': 'HowToStep', text })),
   };
 }
