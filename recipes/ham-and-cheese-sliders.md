@@ -3,6 +3,7 @@ title: Baked ham and cheese sliders
 description: Leftover ham and melty Swiss on soft sweet rolls, ready in 30 minutes.
 category: Game Day
 date: 2026-12-28
+time: 18:24
 prep: 10
 cook: 20
 servings: 12

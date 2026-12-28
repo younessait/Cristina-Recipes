@@ -37,7 +37,8 @@ function scalable(text) {
   if (!m) return inline(text);
   const n = m[1].split(' ').reduce((t, x) => { const [a, b] = x.split('/'); return t + Number(a) / Number(b || 1); }, 0);
   let rest = inline(m[2]).replace(/\((\d+) sticks?\)/, (_, k) => `(<span data-q="${k}">${k}</span> stick<span data-plural="s" data-n="${k}">${k > 1 ? 's' : ''}</span>)`);
-  if (n <= 1) rest = rest.replace(/\b(cup|can|bell pepper|onion(?! powder)|celery stick|bunch)\b/, (w) => `${w}<span data-plural="${w === 'bunch' ? 'es' : 's'}" data-n="${n}"></span>`);
+  rest = rest.replace(/^ to (\d+)/, (_, k) => ` to <span data-q="${k}">${k}</span>`);
+  if (n <= 1) rest = rest.replace(/\b(cup|can|bell pepper|onion(?! powder)|celery stick|bunch|box|tub)\b/, (w) => `${w}<span data-plural="${/^(bunch|box)$/.test(w) ? 'es' : 's'}" data-n="${n}"></span>`);
   return `<span data-q="${n}">${m[1]}</span>${rest}`;
 }
 
@@ -118,7 +119,7 @@ function load(dir, kind) {
     seen.add(slug);
     if (!meta.title) fail(`${where}: "title:" is missing`);
     if (kind !== 'page' && !/^\d{4}-\d{2}-\d{2}$/.test(meta.date || '')) fail(`${where}: "date:" must look like 2026-12-28`);
-    for (const k of ['prep', 'cook', 'servings']) {
+    for (const k of ['prep', 'cook', 'chill', 'servings']) {
       if (meta[k] && !/^\d+$/.test(meta[k])) fail(`${where}: "${k}:" must be a plain number`);
     }
     if (meta.image && !/^https?:/.test(meta.image) && !fs.existsSync(path.join(ROOT, 'images', meta.image))) {
@@ -131,11 +132,11 @@ function load(dir, kind) {
 const recipes = load('recipes', 'recipe');
 const articles = load('articles', 'article');
 const pages = load('pages', 'page');
-const posts = [...recipes, ...articles].sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+const posts = [...recipes, ...articles].sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`) || a.slug.localeCompare(b.slug));
 
 const imgSrc = (p) => (/^https?:/.test(p.image) ? p.image : 'images/' + encodeURIComponent(p.image));
 const small = (p) => { const s = /^https?:/.test(p.image) ? null : widths(p.image)[0]; return s ? v(s[1]) : imgSrc(p); };
-const minutes = (p) => Number(p.prep || 0) + Number(p.cook || 0);
+const minutes = (p) => Number(p.prep || 0) + Number(p.cook || 0) + Number(p.chill || 0);
 const fmtTime = (n) => {
   const h = Math.floor(n / 60), m = n % 60;
   return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ');
@@ -301,6 +302,7 @@ function postPage(p) {
   const facts = [
     p.prep && ['Prep', fmtTime(Number(p.prep))],
     p.cook && ['Cook', fmtTime(Number(p.cook))],
+    p.chill && ['Chill', fmtTime(Number(p.chill))],
     minutes(p) && ['Total', fmtTime(minutes(p))],
     p.servings && [p.makes ? 'Makes' : 'Serves', `<span data-q="${p.servings}">${p.servings}</span>${p.makes ? ' ' + esc(p.makes) : ''}`],
   ].filter(Boolean);
