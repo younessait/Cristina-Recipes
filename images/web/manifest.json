@@ -1,0 +1,83 @@
+{
+ "baked-buffalo-wings.jpg": {
+  "hash": "b59808618b",
+  "widths": [
+   320,
+   640,
+   960,
+   1200
+  ]
+ },
+ "beef-chili.jpg": {
+  "hash": "27e6c4d9ef",
+  "widths": [
+   320,
+   640,
+   960,
+   1200
+  ]
+ },
+ "buttermilk-pancakes.jpg": {
+  "hash": "be9c358153",
+  "widths": [
+   320,
+   640,
+   960,
+   1200
+  ]
+ },
+ "chocolate-chip-cookies.jpg": {
+  "hash": "75c848e4ac",
+  "widths": [
+   320,
+   640,
+   960,
+   1200
+  ]
+ },
+ "cristina.jpg": {
+  "hash": "f658b1cc02",
+  "widths": [
+   320,
+   640,
+   960,
+   1200
+  ]
+ },
+ "jalapeno-poppers.jpg": {
+  "hash": "7aad332940",
+  "widths": [
+   320,
+   640,
+   960,
+   1200
+  ]
+ },
+ "pulled-pork-sliders.jpg": {
+  "hash": "66c68d34c6",
+  "widths": [
+   320,
+   640,
+   960,
+   1200
+  ]
+ },
+ "seven-layer-dip.jpg": {
+  "hash": "f1fe00d8ad",
+  "widths": [
+   320,
+   640,
+   960,
+   1200
+  ]
+ },
+ "spinach-artichoke-dip.jpg": {
+  "hash": "c3ff45cff5",
+  "widths": [
+   320,
+   640,
+   960,
+   1200
+  ]
+ }
+}

@@ -1,6 +1,7 @@
 // Builds the site into dist/. No packages needed: just run `node build.js`.
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const ROOT = __dirname;
 const OUT = path.join(ROOT, 'dist');
@@ -20,7 +21,11 @@ const plain = (s) => s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g,
 
 function inline(s) {
   return esc(s)
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1" loading="lazy">')
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => {
+      const name = src.replace(/^images\//, '');
+      const local = src.startsWith('images/') && fs.existsSync(path.join(ROOT, src));
+      return local ? picture(name, '(max-width: 47rem) calc(100vw - 2.5rem), 44rem', `alt="${alt}"`) : `<img src="${src}" alt="${alt}" loading="lazy">`;
+    })
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>');
@@ -76,6 +81,23 @@ function parseBody(text) {
   return { html: html.join('\n'), ingredients, steps };
 }
 
+// ?v=... changes when a file changes, so browsers can safely keep files for a long time.
+const hash = (f) => crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, f))).digest('hex').slice(0, 10);
+const versions = {};
+const v = (f) => `${f}?v=${versions[f] || (versions[f] = hash(f))}`;
+const webFile = path.join(ROOT, 'images/web/manifest.json');
+const web = fs.existsSync(webFile) ? JSON.parse(fs.readFileSync(webFile, 'utf8')) : {};
+// Light copies are used only if they were made from the photo that is there now.
+function widths(name) {
+  if (!web[name] || web[name].hash !== hash('images/' + name)) return [];
+  return web[name].widths.map((w) => [w, `images/web/${name.replace(/\.[^.]+$/, '')}-${w}.webp`]).filter(([, f]) => fs.existsSync(path.join(ROOT, f)));
+}
+function picture(name, sizes, attrs) {
+  if (/^https?:/.test(name)) return `<img src="${esc(name)}" ${attrs}>`;
+  const set = widths(name);
+  return `<img ${set.length ? `srcset="${set.map(([w, f]) => `${v(f)} ${w}w`).join(', ')}" sizes="${sizes}" ` : ''}src="${v('images/' + name)}" ${attrs}>`;
+}
+
 const seen = new Set(['index', '404']);
 function load(dir, kind) {
   const full = path.join(ROOT, dir);
@@ -112,7 +134,7 @@ const pages = load('pages', 'page');
 const posts = [...recipes, ...articles].sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 
 const imgSrc = (p) => (/^https?:/.test(p.image) ? p.image : 'images/' + encodeURIComponent(p.image));
-const thumb = (p) => (!/^https?:/.test(p.image) && fs.existsSync(path.join(ROOT, 'images/thumbs', p.image)) ? 'images/thumbs/' + encodeURIComponent(p.image) : imgSrc(p));
+const small = (p) => { const s = /^https?:/.test(p.image) ? null : widths(p.image)[0]; return s ? v(s[1]) : imgSrc(p); };
 const minutes = (p) => Number(p.prep || 0) + Number(p.cook || 0);
 const fmtTime = (n) => {
   const h = Math.floor(n / 60), m = n % 60;
@@ -157,6 +179,10 @@ const gaBlock = !gaId ? '' : `
 })();
 </script>`;
 
+// The styles go inside each page, so the browser can draw it without waiting for another file.
+const css = fs.readFileSync(path.join(ROOT, 'assets/style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '')
+  .replace(/url\(([^)]+)\)/g, (_, f) => `url(${v('assets/' + f)})`);
+
 function layout({ title, description, file, body, head = '', image }) {
   const full = title === cfg.name ? title : `${title} | ${cfg.name}`;
   const abs = siteUrl ? `${siteUrl}/${file === 'index.html' ? '' : file.replace(/\.html$/, '')}` : '';
@@ -172,14 +198,14 @@ ${cfg.googleSiteVerification ? `<meta name="google-site-verification" content="$
 <meta property="og:description" content="${esc(description || cfg.description)}">
 ${abs ? `<link rel="canonical" href="${esc(abs)}">\n<meta property="og:url" content="${esc(abs)}">` : ''}
 ${image ? `<meta property="og:image" content="${esc(image)}">` : ''}
-<link rel="preload" href="assets/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${v('assets/young-serif-latin-400-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/icon.png">
-<link rel="stylesheet" href="assets/style.css">
+<style>${css}</style>
 ${head}
 </head>
 <body>
-<header class="top"><a class="brand" href="index.html"><img src="assets/logo.png" alt="${esc(cfg.name)}" width="300" height="300"></a>
+<header class="top"><a class="brand" href="index.html"><img src="${v('assets/logo.png')}" alt="${esc(cfg.name)}" width="300" height="300"></a>
 <nav><a href="index.html#recipes">Recipes</a>${pages.filter((p) => p.menu === 'yes').map((p) => `<a href="${p.slug}.html">${esc(p.title)}</a>`).join('')}</nav></header>
 <main>
 ${body}
@@ -194,7 +220,7 @@ ${gaBlock}
 function card(p) {
   const t = minutes(p);
   return `<li data-cat="${esc(category(p))}" data-text="${esc([p.title, p.description, category(p), ...p.ingredients].join(' '))}">
-<a class="card" href="${p.slug}.html">${p.image ? `<img src="${esc(thumb(p))}" alt="" width="600" height="450" loading="lazy">` : '<span class="card-blank"><img src="assets/sprig.png" alt="" loading="lazy"></span>'}
+<a class="card" href="${p.slug}.html">${p.image ? `${picture(p.image, '(max-width: 36rem) calc(100vw - 2.5rem), 23rem', 'alt="" width="1200" height="900" loading="lazy"')}` : `<span class="card-blank"><img src="${v('assets/sprig.png')}" alt="" loading="lazy"></span>`}
 <span class="card-meta"><span>${esc(category(p))}</span>${t ? `<span>${fmtTime(t)}</span>` : ''}</span>
 <strong>${esc(p.title)}</strong><span class="card-text">${esc(p.description || '')}</span></a></li>`;
 }
@@ -204,13 +230,13 @@ function indexPage() {
   const f = posts[0];
   const lead = f ? `<a class="lead" href="${f.slug}.html">
 <span class="lead-text"><span>Newest recipe</span><strong>${esc(f.title)}</strong><span>${esc(f.description || '')}</span><span class="button">See the recipe</span></span>
-${f.image ? `<img src="${esc(imgSrc(f))}" alt="" width="1200" height="900">` : ''}</a>` : '';
+${f.image ? `${picture(f.image, '(max-width: 52rem) calc(100vw - 2.5rem), 39rem', 'alt="" width="1200" height="900" fetchpriority="high"')}` : ''}</a>` : '';
   const tiles = cats.map((c) => {
     const inCat = posts.filter((p) => category(p) === c);
     const pic = [...inCat].reverse().find((p) => p.image);
-    return `<button type="button" class="tile" data-c="${esc(c)}" aria-pressed="false">${pic ? `<img src="${esc(thumb(pic))}" alt="" width="600" height="450">` : '<span class="tile-blank"><img src="assets/sprig.png" alt=""></span>'}<span>${esc(c)}</span></button>`;
+    return `<button type="button" class="tile" data-c="${esc(c)}" aria-pressed="false">${pic ? `${picture(pic.image, '7rem', 'alt="" width="1200" height="900" loading="lazy"')}` : `<span class="tile-blank"><img src="${v('assets/sprig.png')}" alt=""></span>`}<span>${esc(c)}</span></button>`;
   }).join('');
-  const picks = recipes.map((p) => ({ t: p.title, d: p.description || '', u: `${p.slug}.html`, i: p.image ? thumb(p) : '', m: fmtTime(minutes(p)), n: minutes(p) }));
+  const picks = recipes.map((p) => ({ t: p.title, d: p.description || '', u: `${p.slug}.html`, i: p.image ? small(p) : '', m: fmtTime(minutes(p)), n: minutes(p) }));
   const tip = articles.slice().sort((a, b) => b.date.localeCompare(a.date))[0];
   return `<h1 class="tagline">${esc(cfg.tagline)}</h1>
 ${lead}
@@ -228,7 +254,7 @@ ${lead}
 <ul class="grid" id="list">${posts.map(card).join('\n')}</ul>
 <p id="none" hidden>Nothing found. Try another word.</p>
 </section>
-${tip ? `<aside class="tip"><img src="assets/sprig.png" alt=""><div><h2>${esc(tip.title)}</h2><p>${esc(tip.description || '')}</p><a href="${tip.slug}.html">Read the tip</a></div></aside>` : ''}
+${tip ? `<aside class="tip"><img src="${v('assets/sprig.png')}" alt=""><div><h2>${esc(tip.title)}</h2><p>${esc(tip.description || '')}</p><a href="${tip.slug}.html">Read the tip</a></div></aside>` : ''}
 <script>
 (function () {
   var q = document.getElementById('q'), items = [].slice.call(document.querySelectorAll('#list > li'));
@@ -296,7 +322,7 @@ ${panel}<p class="panel-note" id="scale-note" hidden>The steps are written for 1
 ${p.description ? `<p class="intro">${esc(p.description)}</p>` : ''}
 ${facts.length ? `<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
 ${isRecipe ? `<div class="actions">${pin ? `<a class="button" href="${esc(pin)}" target="_blank" rel="noopener">Save to Pinterest</a>` : ''}<button type="button" class="button plain" id="print">Print</button><button type="button" class="button plain" id="awake" aria-pressed="false" hidden>Keep screen on</button></div>` : ''}</div>
-${p.image ? `<img class="hero" src="${esc(imgSrc(p))}" alt="${esc(p.title)}" width="1200" height="900">` : ''}</header>
+${p.image ? `${picture(p.image, '(max-width: 52rem) calc(100vw - 2.5rem), 36rem', `class="hero" alt="${esc(p.title)}" width="1200" height="900" fetchpriority="high"`)}` : ''}</header>
 <div class="columns">${panel}<div class="body">${html}</div></div>
 </article>
 ${more.length ? `<section class="more"><h2>More to cook and read</h2><ul class="grid">${more.map(card).join('')}</ul></section>` : ''}
