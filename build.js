@@ -148,12 +148,13 @@ const gaBlock = !gaId ? '' : `
 
 function layout({ title, description, file, body, head = '', image }) {
   const full = title === cfg.name ? title : `${title} | ${cfg.name}`;
-  const abs = siteUrl ? `${siteUrl}/${file === 'index.html' ? '' : file}` : '';
+  const abs = siteUrl ? `${siteUrl}/${file === 'index.html' ? '' : file.replace(/\.html$/, '')}` : '';
   return `<!DOCTYPE html>
 <html lang="${esc(cfg.lang)}" dir="${esc(cfg.dir)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${cfg.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(cfg.googleSiteVerification)}">` : ''}
 <title>${esc(full)}</title>
 <meta name="description" content="${esc(description || cfg.description)}">
 <meta property="og:title" content="${esc(title)}">
@@ -266,6 +267,6 @@ for (const p of posts) {
 for (const p of pages) write(`${p.slug}.html`, layout({ title: p.title, description: p.description, file: `${p.slug}.html`, body: `<article><header class="post-head"><h1>${esc(p.title)}</h1></header><div class="body">${p.html}</div></article>` }));
 write('404.html', layout({ title: 'Page not found', file: '404.html', head: '<meta name="robots" content="noindex">', body: '<h1 class="tagline">This page does not exist</h1><p><a href="index.html">Back to the recipes</a></p>' }).replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">'));
 write('robots.txt', `User-agent: *\nAllow: /\n${siteUrl ? `Sitemap: ${siteUrl}/sitemap.xml\n` : ''}`);
-if (siteUrl) write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', ...posts.map((p) => p.slug + '.html'), ...pages.map((p) => p.slug + '.html')].map((u) => `<url><loc>${esc(siteUrl)}/${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+if (siteUrl) write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', ...posts.map((p) => p.slug), ...pages.map((p) => p.slug)].map((u) => `<url><loc>${esc(siteUrl)}/${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 
 console.log(`Done: ${recipes.length} recipes, ${articles.length} articles. Google Analytics: ${gaId || 'off (add the ID in site.json)'}`);
