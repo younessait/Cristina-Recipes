@@ -38,7 +38,7 @@ function scalable(text) {
   const n = m[1].split(' ').reduce((t, x) => { const [a, b] = x.split('/'); return t + Number(a) / Number(b || 1); }, 0);
   let rest = inline(m[2]).replace(/\((\d+) sticks?\)/, (_, k) => `(<span data-q="${k}">${k}</span> stick<span data-plural="s" data-n="${k}">${k > 1 ? 's' : ''}</span>)`);
   rest = rest.replace(/^ to (\d+)/, (_, k) => ` to <span data-q="${k}">${k}</span>`);
-  if (n <= 1) rest = rest.replace(/\b(cup|can|bell pepper|onion(?! powder)|celery stick|bunch|box|tub|container)\b/, (w) => `${w}<span data-plural="${/^(bunch|box)$/.test(w) ? 'es' : 's'}" data-n="${n}"></span>`);
+  if (n <= 1) rest = rest.replace(/\b(cup|can|bell pepper|onion(?! powder)|celery stick|bunch|box|tub|container|lime)\b/, (w) => `${w}<span data-plural="${/^(bunch|box)$/.test(w) ? 'es' : 's'}" data-n="${n}"></span>`);
   return `<span data-q="${n}">${m[1]}</span>${rest}`;
 }
 
